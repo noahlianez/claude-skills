@@ -21,7 +21,10 @@ Builds Noah's preferred way to learn a block of course material for an exam: one
   - **Core quests** (4–6): the most exam-like problems, favoring starred ones (self-checkable). Include one quick warm-check where useful and one "callback" problem linking to an earlier section.
   - **Bonus quests** (2–3): for when ahead of the timer.
   - Paraphrase each exercise in one line; keep its book number; flag starred.
-- **Boss:** a mock exam matching the real format exactly (same number and type of questions, one per topic area), using exercises **not** used anywhere in the quests. For each, write a "key move" (concise solution sketch) revealed after attempting, and a 0–4 self-grade.
+  - **Match the source's question format.** If a practice question you pull from is multiple choice, its quest is MC too: keep the stem and list every original answer choice under it, lettered as in the source ((A)–(E) or (a)–(e)), copied in full. If a source question is free response (proof, show-your-work, fill-in), keep it free response: no invented choices. Mixed sources stay mixed, question by question.
+  - Every quest gets a checked answer (verify it) in a tap-to-open reveal: for MC, the correct letter plus the expression or key step; for free response, the final result or key move.
+  - Quest entry format: `[id, paraphrase, starred, answer, choices]`. `answer` is a string; `choices` is an array of already-lettered strings, given only for MC sources and omitted for free response.
+- **Boss:** a mock exam matching the real format exactly (same number and type of questions, one per topic area), using exercises **not** used anywhere in the quests. If the real exam is multiple choice, each boss problem lists five lettered choices (in the problem string, joined with `<br>`) with plausible distractors, and its key move starts with the correct letter; if it is free response, give no choices. For each, write a "key move" (concise solution sketch) revealed after attempting, and a 0–4 self-grade.
 - Verify every math claim, identity, example and answer you write (compute it). Never invent exercise numbers.
 
 ## 3. Write the lessons (this replaces the textbook — the most important part)
@@ -156,6 +159,8 @@ button.b:focus-visible,.node:focus-visible,input:focus-visible{outline:3px solid
 .chk .xp{margin-left:auto;font-size:13px;color:var(--pen);white-space:nowrap;padding-left:8px}
 .chk.on span:not(.xp){color:var(--soft);text-decoration:line-through;text-decoration-color:var(--ok)}
 .num{font-weight:700}.star{color:var(--pen)}
+.mc{margin:-2px 0 4px 32px;padding:6px 10px;border-left:3px solid var(--line);font-size:15px;line-height:1.5;display:grid;gap:2px}
+details.ans{margin:-2px 0 6px 32px;font-size:14px}details.ans summary{min-height:24px;font-weight:400}
 .spell{border:2px dashed var(--pen);border-radius:12px;padding:10px 14px;margin:4px 0}
 .spell ol{margin:4px 0;padding-left:22px}.spell li{margin:3px 0}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
@@ -258,7 +263,7 @@ const W=[ /* w0 = warm-up on prerequisites; then one world per exam section */
 {id:"w1",code:"4.6",name:"Section title",mins:50,page:"pp. 213–225",
  spell:{t:"Spell: the proof template for this section",s:["Step 1","Step 2"]},
  cards:[["Flash card front","Back"]],
- core:[["1","Short paraphrase of the textbook exercise",1 /* 1 = starred/solution in back */]],
+ core:[["1","Short paraphrase of the textbook exercise",1 /* 1 = starred/solution in back */,"Checked answer or key step (hidden until tapped)" /* , ["(a) choice","(b) choice", ...] only if the source question is MC */]],
  bonus:[["11","Paraphrase",0]],
  loot:["Cheat sheet item"]}
 ];
@@ -291,7 +296,7 @@ const LV=[[0,"Undergrad Novice"],[150,"Lemma Apprentice"],[400,"Bijection Knight
 function xp(){let t=0;W.forEach(w=>items(w).forEach(([k,v])=>{if(S.done[k])t+=v}));Object.values(S.grades).forEach(g=>t+=g*XP.boss/4*4/4*1);return Math.round(t)}
 
 function chk(id,html,pts){const on=!!S.done[id];return `<label class="chk${on?" on":""}"><input type="checkbox" data-k="${id}"${on?" checked":""}><span>${html}</span><span class="xp">+${pts}</span></label>`}
-function q(w,arr,pre,pts){return arr.map((e,j)=>chk(`${w.id}-${pre}${j}`,`<span class="num">#${esc(e[0])}${e[2]?' <span class="star" title="solution in back of book">★</span>':""}</span> ${esc(e[1])}`,pts)).join("")}
+function q(w,arr,pre,pts){return arr.map((e,j)=>chk(`${w.id}-${pre}${j}`,`<span class="num">#${esc(e[0])}${e[2]?' <span class="star" title="solution in back of book">★</span>':""}</span> ${esc(e[1])}`,pts)+(e[4]?`<div class="mc">${e[4].map(c=>`<div>${esc(c)}</div>`).join("")}</div>`:"")+(e[3]?`<details class="ans"><summary>Answer (open after trying)</summary>${esc(e[3])}</details>`:"")).join("")}
 
 function lessonHTML(w){
  S.bite=S.bite||{};const n=w.read.length;let i=S.bite[w.id]||0;if(i>=n)i=n-1;const b=w.read[i],k=`${w.id}-r${i}`,on=!!S.done[k];
@@ -324,8 +329,8 @@ function renderWorlds(){
   <button class="b main startw" data-stage="boss">Start ${BOSSMIN}-min exam</button></div>
   <div style="padding:6px 22px 22px">
    <p class="note">__ONE SENTENCE ON HOW THIS MIRRORS THE REAL EXAM FORMAT.__ None of them is in the quests above. Write them all, then open each key move and grade yourself: 4 = exam-ready, 2 = right idea with gaps, 0 = didn’t get there.</p>
-   ${BOSS.map((b,i)=>`<div class="bq"><p><b class="hand" style="font-size:22px;color:var(--pen)">#${i+1}</b> <span class="note">${esc(b[0])}</span></p><p>${esc(b[1])}</p>
-    <details><summary>Key move (open after you write it)</summary><p>${esc(b[2])}</p></details>
+   ${BOSS.map((b,i)=>`<div class="bq"><p><b class="hand" style="font-size:22px;color:var(--pen)">#${i+1}</b> <span class="note">${esc(b[0])}</span></p><p>${b[1]}</p>
+    <details><summary>Key move (open after you write it)</summary><p>${b[2]}</p></details>
     <div class="grade" data-q="${i}"><span class="note">Self-grade:</span>${[0,1,2,3,4].map(g=>`<button data-g="${g}" class="${S.grades[i]===g?"sel":""}">${g}</button>`).join("")}</div></div>`).join("")}
    <p class="score" id="score"></p>
    <p class="note">Anything below 3 goes onto your cheat sheet as a worked skeleton. Then redo that world’s ★ quests.</p>
